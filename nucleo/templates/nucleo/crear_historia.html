@@ -1,0 +1,71 @@
+{% extends "nucleo/base.html" %}
+{% block title %}Nueva internación{% endblock %}
+{% block content %}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <div>
+    <div class="section-title">Nueva internación</div>
+    <div class="small-muted">El Nro. de internación se carga manualmente por auditoría.</div>
+  </div>
+  <a class="btn btn-outline-primary" href="{% url 'panel' %}">Volver</a>
+</div>
+
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <div class="row g-3">
+    <div class="col-12 col-lg-7">
+      <div class="card">
+        <div class="card-header">Datos de paciente e internación</div>
+        <div class="card-body">
+          <div class="row g-2">
+            {% for field in form %}
+              <div class="col-12 {% if field.name in 'paciente_apellido paciente_nombre dni cobertura' %}col-md-6{% endif %}">
+                <label class="form-label">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}
+                  <div class="text-danger small">{{ field.errors }}</div>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-5">
+      <div class="card">
+        <div class="card-header">Documentos iniciales (opcional)</div>
+        <div class="card-body">
+          <div class="mb-2">
+            <label class="form-label">{{ doc_form.categoria.label }}</label>
+            {{ doc_form.categoria }}
+          </div>
+          <div class="mb-2">
+            <label class="form-label">{{ doc_form.descripcion.label }}</label>
+            {{ doc_form.descripcion }}
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <div class="form-check">
+                {{ doc_form.principal_facturacion }} <label class="form-check-label">{{ doc_form.principal_facturacion.label }}</label>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="form-check">
+                {{ doc_form.marcado_clave }} <label class="form-check-label">{{ doc_form.marcado_clave.label }}</label>
+              </div>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Archivos</label>
+            <input type="file" name="archivos" class="form-control" multiple>
+            <div class="small-muted mt-1">Podés subir varios PDFs/imágenes juntos.</div>
+          </div>
+          <button class="btn btn-primary w-100" type="submit">Crear internación</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "nucleo/base.html" %}
+{% block title %}Usuarios{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <div>
+    <div class="section-title">Usuarios</div>
+    <div class="small-muted">Administración interna</div>
+  </div>
+  <a class="btn btn-primary" href="{% url 'usuario_new' %}">Crear usuario</a>
+</div>
+
+<div class="card">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-zebra mb-0">
+        <thead>
+          <tr>
+            <th>Usuario</th>
+            <th>Nombre</th>
+            <th>Email</th>
+            <th>Rol</th>
+            <th>Coberturas</th>
+            <th>Activo</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rows %}
+          <tr>
+            <td class="fw-semibold">{{ r.user.username }}</td>
+            <td>{{ r.user.last_name }} {{ r.user.first_name }}</td>
+            <td>{{ r.user.email|default:"—" }}</td>
+            <td>{% if r.perfil %}{{ r.perfil.get_rol_display }}{% else %}<span class="small-muted">—</span>{% endif %}</td>
+            <td class="small">
+              {% if r.coberturas %}
+                {% for c in r.coberturas %}<span class="badge text-bg-light border me-1">{{ c.nombre }}</span>{% endfor %}
+              {% else %}
+                <span class="small-muted">—</span>
+              {% endif %}
+            </td>
+            <td>{{ r.user.is_active|yesno:"Sí,No" }}</td>
+            <td class="text-end">
+              <a class="btn btn-sm btn-outline-primary" href="{% url 'usuario_edit' r.user.id %}">Editar</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

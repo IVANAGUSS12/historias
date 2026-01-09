@@ -1,0 +1,152 @@
+{% extends "nucleo/base.html" %}
+{% block title %}Panel{% endblock %}
+{% block content %}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <div>
+    <div class="section-title">Panel</div>
+    <div class="small-muted">Totales y novedades recientes</div>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary" href="{% url 'historias_sin_auditar' %}">Sin auditar</a>
+    <a class="btn btn-outline-primary" href="{% url 'historias_auditadas' %}">Auditadas</a>
+    <a class="btn btn-outline-primary" href="{% url 'historias_retenidas' %}">Retenidas</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-12 col-md-4 col-xl-2">
+    <div class="card p-3 kpi">
+      <div>
+        <div class="label">Pendiente</div>
+        <div class="value">{{ kpi.pendiente_carga }}</div>
+      </div>
+      <span class="badge text-bg-light border">Carga</span>
+    </div>
+  </div>
+  <div class="col-12 col-md-4 col-xl-2">
+    <div class="card p-3 kpi">
+      <div>
+        <div class="label">Sin auditar</div>
+        <div class="value">{{ kpi.sin_auditar }}</div>
+      </div>
+      <span class="badge badge-state badge-sin">Pendiente</span>
+    </div>
+  </div>
+  <div class="col-12 col-md-4 col-xl-2">
+    <div class="card p-3 kpi">
+      <div>
+        <div class="label">Auditadas</div>
+        <div class="value">{{ kpi.auditada }}</div>
+      </div>
+      <span class="badge badge-state badge-aud">OK</span>
+    </div>
+  </div>
+  <div class="col-12 col-md-4 col-xl-2">
+    <div class="card p-3 kpi">
+      <div>
+        <div class="label">Retenidas</div>
+        <div class="value">{{ kpi.retenida }}</div>
+      </div>
+      <span class="badge badge-state badge-ret">Atención</span>
+    </div>
+  </div>
+  <div class="col-12 col-md-4 col-xl-2">
+    <div class="card p-3 kpi">
+      <div>
+        <div class="label">Observadas</div>
+        <div class="value">{{ kpi.observada }}</div>
+      </div>
+      <span class="badge badge-state badge-ret">Obs</span>
+    </div>
+  </div>
+  <div class="col-12 col-md-4 col-xl-2">
+    <div class="card p-3 kpi">
+      <div>
+        <div class="label">Corte</div>
+        <div class="value">{{ kpi.corte_facturacion }}</div>
+      </div>
+      <span class="badge badge-state badge-corte">Fact.</span>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-12 col-lg-7">
+    <div class="card">
+      <div class="card-header">Últimas internaciones modificadas</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-zebra mb-0">
+            <thead>
+              <tr>
+                <th>Nro. Internación</th>
+                <th>Paciente</th>
+                <th>Cobertura</th>
+                <th>Estado</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for h in recientes %}
+              <tr>
+                <td class="fw-semibold">{{ h.nro_internacion }}</td>
+                <td>{{ h.paciente_apellido }}, {{ h.paciente_nombre }}</td>
+                <td>{{ h.cobertura }}</td>
+                <td>
+                  {% include "nucleo/partials/estado_badge.html" with estado=h.estado %}
+                  {% if h.tiene_novedades_docs or h.tiene_novedades_notas %}
+                    <span class="badge text-bg-warning ms-1">Novedad</span>
+                  {% endif %}
+                </td>
+                <td class="text-end">
+                  <a class="btn btn-sm btn-outline-primary" href="{% url 'historia_detalle' h.id %}">Ver</a>
+                </td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="5" class="p-4 small-muted">Sin datos.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-5">
+    {% if mis_asignadas %}
+    <div class="card mb-3">
+      <div class="card-header">Internaciones asignadas a mí</div>
+      <div class="card-body">
+        <div class="d-grid gap-2">
+          {% for h in mis_asignadas %}
+            <a class="btn btn-outline-primary text-start" href="{% url 'historia_detalle' h.id %}">
+              <div class="d-flex justify-content-between">
+                <div class="fw-semibold">{{ h.nro_internacion }}</div>
+                {% include "nucleo/partials/estado_badge.html" with estado=h.estado %}
+              </div>
+              <div class="small-muted">{{ h.paciente_apellido }}, {{ h.paciente_nombre }} · {{ h.cobertura }}</div>
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-header">Coberturas con más volumen</div>
+      <div class="card-body">
+        {% for c in cob_top %}
+          <div class="d-flex justify-content-between py-1">
+            <div class="fw-semibold">{{ c.cobertura|default:"(Sin cobertura)" }}</div>
+            <div class="small-muted">{{ c.c }}</div>
+          </div>
+        {% empty %}
+          <div class="small-muted">Sin datos.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

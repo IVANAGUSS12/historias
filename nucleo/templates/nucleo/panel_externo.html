@@ -1,0 +1,87 @@
+{% extends "nucleo/base.html" %}
+{% block title %}Panel{% endblock %}
+{% block content %}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <div>
+    <div class="section-title">Panel</div>
+    <div class="small-muted">Auditoría por cobertura</div>
+  </div>
+</div>
+
+<div class="card p-3 mb-3">
+  <form method="get" class="row g-2 align-items-end">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    <div class="col-12 col-md-5">
+      <label class="form-label mb-1">Cobertura</label>
+      <select name="cobertura" class="form-select">
+        <option value="">Todas (permitidas)</option>
+        {% for c in allowed_coberturas %}
+          <option value="{{ c }}" {% if cobertura == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-7 d-flex gap-2 justify-content-md-end">
+      <a class="btn btn-outline-primary {% if tab == 'nuevas' %}active{% endif %}"
+         href="{% url 'panel' %}?tab=nuevas{% if cobertura %}&cobertura={{ cobertura }}{% endif %}">
+        Nuevas sin asignación
+      </a>
+      <a class="btn btn-outline-primary {% if tab == 'mias' %}active{% endif %}"
+         href="{% url 'panel' %}?tab=mias{% if cobertura %}&cobertura={{ cobertura }}{% endif %}">
+        Mis casos
+      </a>
+      <a class="btn btn-outline-primary {% if tab == 'auditadas' %}active{% endif %}"
+         href="{% url 'panel' %}?tab=auditadas{% if cobertura %}&cobertura={{ cobertura }}{% endif %}">
+        Auditadas
+      </a>
+      <button type="submit" class="btn btn-primary">Aplicar</button>
+    </div>
+  </form>
+</div>
+
+<div class="card p-3">
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th style="min-width:140px">Nro. Internación</th>
+          <th style="min-width:120px">Ingreso</th>
+          <th style="min-width:120px">Alta</th>
+          <th style="min-width:180px">Paciente</th>
+          <th style="min-width:120px">DNI</th>
+          <th style="min-width:140px">Cobertura</th>
+          <th style="min-width:120px">Estado</th>
+          <th style="width:1%"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for h in historias %}
+          <tr>
+            <td><strong>{{ h.nro_internacion|default:h.id_internacion }}</strong></td>
+            <td>{{ h.fecha_ingreso|date:"d/m/Y" }}</td>
+            <td>{% if h.fecha_egreso %}{{ h.fecha_egreso|date:"d/m/Y" }}{% else %}—{% endif %}</td>
+            <td>{{ h.paciente_apellido }}, {{ h.paciente_nombre }}</td>
+            <td>{{ h.dni }}</td>
+            <td>{{ h.cobertura }}</td>
+            <td><span class="badge text-bg-light">{{ h.get_estado_display }}</span></td>
+            <td class="text-end">
+              <a class="btn btn-sm btn-outline-primary" href="{% url 'historia_detalle' h.id %}">Ver</a>
+              {% if tab == 'nuevas' %}
+                <form method="post" class="d-inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="auto_asignar">
+                  <input type="hidden" name="historia_id" value="{{ h.id }}">
+                  <button class="btn btn-sm btn-primary" type="submit">Autoasignarme</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="text-muted">No hay resultados.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

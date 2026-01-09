@@ -1,0 +1,116 @@
+{% extends "nucleo/base.html" %}
+{% block title %}Listado{% endblock %}
+{% block content %}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <div>
+    <div class="section-title">
+      {% if estado == "sin_auditar" %}Internaciones sin auditar{% elif estado == "auditada" %}Internaciones auditadas{% elif estado == "retenida" %}Internaciones retenidas{% else %}Internaciones{% endif %}
+    </div>
+    <div class="small-muted">{{ total }} resultado/s</div>
+  </div>
+  {% if can_create_internacion %}<a class="btn btn-primary" href="{% url 'crear_historia' %}">Nueva internación</a>{% endif %}
+</div>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-12 col-lg-3">
+        <label class="form-label">Búsqueda rápida</label>
+        <input class="form-control" name="q" value="{{ request.GET.q }}" placeholder="DNI / Apellido / Nro / Cobertura" data-autosubmit="1">
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label">DNI</label>
+        <input class="form-control" name="dni" value="{{ request.GET.dni }}" data-autosubmit="1">
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label">Apellido</label>
+        <input class="form-control" name="apellido" value="{{ request.GET.apellido }}" data-autosubmit="1">
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label">Nro / ID</label>
+        <input class="form-control" name="nro" value="{{ request.GET.nro }}" data-autosubmit="1">
+      </div>
+      <div class="col-6 col-lg-3">
+        <label class="form-label">Cobertura</label>
+        <input class="form-control" name="cobertura" value="{{ request.GET.cobertura }}" data-autosubmit="1">
+      </div>
+
+      <div class="col-6 col-lg-2">
+        <label class="form-label">Ingreso desde</label>
+        <input type="date" class="form-control" name="desde" value="{{ request.GET.desde }}">
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label">Ingreso hasta</label>
+        <input type="date" class="form-control" name="hasta" value="{{ request.GET.hasta }}">
+      </div>
+
+      <div class="col-12 col-lg-8 d-flex gap-2 justify-content-end">
+        <button class="btn btn-outline-primary" type="submit">Filtrar</button>
+        <a class="btn btn-outline-secondary" href="?">Limpiar</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-zebra mb-0">
+        <thead>
+          <tr>
+            <th>Nro. Internación</th>
+            <th>Ingreso</th>
+            <th>Alta</th>
+            <th>Apellido</th>
+            <th>Nombre</th>
+            <th>DNI</th>
+            <th>Cobertura</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for h in historias %}
+          <tr>
+            <td class="fw-semibold">{{ h.nro_internacion }}</td>
+            <td>{{ h.fecha_ingreso|date:"d/m/Y" }}</td>
+            <td>{{ h.fecha_egreso|date:"d/m/Y"|default:"—" }}</td>
+            <td>{{ h.paciente_apellido }}</td>
+            <td>{{ h.paciente_nombre }}</td>
+            <td>{{ h.dni }}</td>
+            <td>{{ h.cobertura }}</td>
+            <td>
+              {% include "nucleo/partials/estado_badge.html" with estado=h.estado %}
+              {% if h.tiene_novedades_docs or h.tiene_novedades_notas %}
+                <span class="badge text-bg-warning ms-1">Novedad</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <a class="btn btn-sm btn-outline-primary" href="{% url 'historia_detalle' h.id %}">Ver detalle</a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="9" class="p-4 small-muted">No hay resultados.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% if pages > 1 %}
+<nav class="mt-3">
+  <ul class="pagination justify-content-center">
+    {% for p in "x"|ljust:pages %}
+      {% with n=forloop.counter %}
+      <li class="page-item {% if n == page %}active{% endif %}">
+        <a class="page-link" href="?{% for k,v in request.GET.items %}{% if k != 'page' %}{{k}}={{v|urlencode}}&{% endif %}{% endfor %}page={{n}}">{{ n }}</a>
+      </li>
+      {% endwith %}
+    {% endfor %}
+  </ul>
+</nav>
+{% endif %}
+
+{% endblock %}

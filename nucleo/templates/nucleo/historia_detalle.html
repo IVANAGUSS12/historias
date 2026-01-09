@@ -1,0 +1,317 @@
+{% extends "nucleo/base.html" %}
+{% block title %}Detalle{% endblock %}
+{% block content %}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <div>
+    <div class="section-title">Internación {{ historia.nro_internacion }}</div>
+    <div class="small-muted">
+      {% if historia.paciente %}
+        {{ historia.paciente.apellido }}, {{ historia.paciente.nombre }} · DNI {{ historia.paciente.dni }} · {{ historia.cobertura }}{% if historia.plan %} · Plan {{ historia.plan }}{% endif %}
+      {% else %}
+        {{ historia.paciente_apellido }}, {{ historia.paciente_nombre }} · DNI {{ historia.dni }} · {{ historia.cobertura }}{% if historia.plan %} · Plan {{ historia.plan }}{% endif %}
+      {% endif %}
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary" href="{% url 'historias_sin_auditar' %}">Volver a listados</a>
+    <form method="post" class="m-0">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="limpiar_novedades">
+      <button class="btn btn-outline-secondary" type="submit">Limpiar novedades</button>
+    </form>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Left column -->
+  <div class="col-12 col-lg-4">
+    <div class="card sticky-col">
+      <div class="card-header">Datos</div>
+      <div class="card-body">
+        <div class="mb-2"><span class="small-muted">ID Rastreo:</span> <span class="fw-semibold">{{ historia.id_internacion }}</span></div>
+        <div class="mb-2"><span class="small-muted">Ingreso:</span> <span class="fw-semibold">{{ historia.fecha_ingreso|date:"d/m/Y" }}</span></div>
+        <div class="mb-2"><span class="small-muted">Egreso:</span> <span class="fw-semibold">{{ historia.fecha_egreso|date:"d/m/Y"|default:"—" }}</span></div>
+        <div class="mb-2"><span class="small-muted">Centro:</span> <span class="fw-semibold">{{ historia.centro|default:"—" }}</span></div>
+        <div class="mb-3"><span class="small-muted">Servicio/Sector:</span> <span class="fw-semibold">{{ historia.servicio|default:"—" }} · {{ historia.sector|default:"—" }}</span></div>
+
+        <div class="d-flex align-items-center gap-2 mb-3">
+          {% include "nucleo/partials/estado_badge.html" with estado=historia.estado %}
+          {% if historia.auditor_asignado %}
+            <span class="badge text-bg-light border">Auditor: {{ historia.auditor_asignado.username }}</span>
+          {% endif %}
+        </div>
+
+        {% if can_change_estado %}
+        <div class="card mb-3">
+          <div class="card-header">Cambiar estado</div>
+          <div class="card-body">
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="cambiar_estado">
+              <div class="mb-2">
+                <label class="form-label">{{ estado_form.estado.label }}</label>
+                {{ estado_form.estado }}
+              </div>
+              <div class="mb-2">
+                <label class="form-label">{{ estado_form.comentario.label }}</label>
+                {{ estado_form.comentario }}
+              </div>
+              <button class="btn btn-primary w-100">Actualizar estado</button>
+            </form>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if can_edit %}
+        <div class="card mb-3">
+          <div class="card-header">Asignación</div>
+          <div class="card-body">
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="asignar_auditor">
+              <div class="mb-2">
+                <label class="form-label">{{ asignar_form.auditor_asignado.label }}</label>
+                {{ asignar_form.auditor_asignado }}
+              </div>
+              <div class="mb-2">
+                <label class="form-label">{{ asignar_form.comentario.label }}</label>
+                {{ asignar_form.comentario }}
+              </div>
+              <button class="btn btn-outline-primary w-100">Guardar asignación</button>
+            </form>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if can_edit %}
+        <div class="card">
+          <div class="card-header d-flex align-items-center justify-content-between">
+            <span>Datos del paciente / Internación</span>
+            <button class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#editBox" aria-expanded="false" aria-controls="editBox">
+              Editar
+            </button>
+          </div>
+          <div id="editBox" class="collapse">
+          <div class="card-body">
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="editar">
+              <div class="row g-2">
+                {% for field in edit_form %}
+                  <div class="col-12 {% if field.name in 'paciente_apellido paciente_nombre dni cobertura' %}col-md-6{% endif %}">
+                    <label class="form-label">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}
+                  </div>
+                {% endfor %}
+              </div>
+              <button class="btn btn-primary w-100 mt-3">Guardar cambios</button>
+            </form>
+          </div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right column -->
+  <div class="col-12 col-lg-8">
+    <div class="row g-3">
+      <div class="col-12">
+        <div class="card">
+          <div class="card-header d-flex align-items-center justify-content-between">
+            <span>Documentos</span>
+            {% if can_upload %}
+              <button class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#uploadBox">Subir</button>
+            {% endif %}
+          </div>
+          <div class="card-body">
+            {% if can_upload %}
+            <div id="uploadBox" class="collapse mb-3">
+              <div class="card p-3">
+                <form method="post" enctype="multipart/form-data">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="subir_docs">
+                  <div class="row g-2">
+                    <div class="col-12 col-md-4">
+                      <label class="form-label">{{ doc_form.categoria.label }}</label>
+                      {{ doc_form.categoria }}
+                    </div>
+                    <div class="col-12 col-md-8">
+                      <label class="form-label">{{ doc_form.descripcion.label }}</label>
+                      {{ doc_form.descripcion }}
+                    </div>
+                    <div class="col-6 col-md-3">
+                      <div class="form-check mt-4">
+                        {{ doc_form.principal_facturacion }} <label class="form-check-label">{{ doc_form.principal_facturacion.label }}</label>
+                      </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                      <div class="form-check mt-4">
+                        {{ doc_form.marcado_clave }} <label class="form-check-label">{{ doc_form.marcado_clave.label }}</label>
+                      </div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                      <label class="form-label">Archivo(s)</label>
+                      <input type="file" name="archivos" class="form-control" multiple>
+                    </div>
+                    <div class="col-12">
+                      <button class="btn btn-primary">Cargar documentos</button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            </div>
+            {% endif %}
+
+            <div class="row g-3">
+              <div class="col-12 col-xl-4">
+                <div class="doc-list" style="max-height: 78vh; overflow:auto;">
+                  {% for d in documentos %}
+                    <div class="doc-item mb-2 {% if forloop.first %}active{% endif %}">
+                      <div class="d-flex justify-content-between align-items-start gap-2">
+                        <a href="{% url 'ver_documento' d.id %}" data-doc-link class="fw-semibold">{{ d.get_categoria_display }}</a>
+                        <div class="d-flex gap-1">
+                          {% if d.principal_facturacion %}<span class="badge text-bg-success">Fact.</span>{% endif %}
+                          {% if d.marcado_clave %}<span class="badge text-bg-warning">Clave</span>{% endif %}
+                        </div>
+                      </div>
+                      <div class="small-muted">{{ d.descripcion|default:"—" }}</div>
+                      <div class="small-muted">{{ d.fecha_carga|date:"d/m/Y H:i" }}</div>
+                      <div class="mt-2 d-flex gap-2">
+                        <a class="btn btn-sm btn-outline-secondary" href="{% url 'descargar_documento' d.id %}">Descargar</a>
+                        <a class="btn btn-sm btn-outline-primary" href="#" data-doc-url="{% url 'ver_documento' d.id %}">Ver aquí</a>
+              <a class="btn btn-sm btn-outline-secondary" href="{% url 'ver_documento' d.id %}" target="_blank" rel="noopener">Abrir</a>
+                      </div>
+                    </div>
+                  {% empty %}
+                    <div class="small-muted">No hay documentos cargados.</div>
+                  {% endfor %}
+                </div>
+              </div>
+
+              <div class="col-12 col-xl-8">
+                <div class="viewer-wrap">
+                  <div class="d-flex justify-content-end mb-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="btnFullscreen">Pantalla completa</button>
+                  </div>
+                  <iframe id="pdfFrame" title="Visor" style="width:100%; height:75vh; border:0;" src="{% if documentos.0 %}{% url 'ver_documento' documentos.0.id %}{% endif %}" class="pdf-frame"></iframe>
+                </div>
+              </div>
+            </div>
+
+            <!-- Modal fullscreen visor -->
+            <div class="modal fade" id="pdfModal" tabindex="-1" aria-hidden="true">
+              <div class="modal-dialog modal-fullscreen">
+                <div class="modal-content">
+                  <div class="modal-header">
+                    <h5 class="modal-title">Documento</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                  </div>
+                  <div class="modal-body p-0">
+                    <iframe id="pdfFrameModal" title="Visor fullscreen" style="width:100%; height:100%; border:0;"></iframe>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-xl-6">
+        <div class="card">
+          <div class="card-header d-flex align-items-center justify-content-between">
+            <span>Notas internas</span>
+            {% if can_add_notas %}
+              <button class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#notaBox">Agregar</button>
+            {% endif %}
+          </div>
+          <div class="card-body">
+            {% if can_add_notas %}
+            <div id="notaBox" class="collapse mb-3">
+              <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="nueva_nota">
+                <label class="form-label">{{ nota_form.texto.label }}</label>
+                {{ nota_form.texto }}
+                <button class="btn btn-primary mt-2">Guardar nota</button>
+              </form>
+            </div>
+            {% endif %}
+
+            {% for n in notas %}
+              <div class="border rounded-3 p-2 mb-2">
+                <div class="d-flex justify-content-between">
+                  <div class="fw-semibold">{{ n.usuario.username }}</div>
+                  <div class="small-muted">{{ n.fecha_creacion|date:"d/m/Y H:i" }}</div>
+                </div>
+                <div>{{ n.texto|linebreaksbr }}</div>
+              </div>
+            {% empty %}
+              <div class="small-muted">Sin notas.</div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-xl-6">
+        <div class="card">
+          <div class="card-header d-flex align-items-center justify-content-between">
+            <span>Timeline / Historial</span>
+            <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#timelineCollapse" aria-expanded="false">Mostrar/Ocultar</button>
+          </div>
+          <div id="timelineCollapse" class="collapse">
+            <div class="card-body">
+            <div class="timeline">
+              {% for e in historial %}
+                <div class="timeline-item">
+                  <div class="d-flex justify-content-between">
+                    <div class="fw-semibold">{{ e.get_tipo_display }}</div>
+                    <div class="small-muted">{{ e.creado|date:"d/m/Y H:i" }}</div>
+                  </div>
+                  <div class="small-muted">{{ e.usuario.username|default:"Sistema" }}</div>
+                  <div>{{ e.descripcion }}</div>
+                </div>
+              {% empty %}
+                <div class="small-muted">Sin historial.</div>
+              {% endfor %}
+            </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function(){
+    const frame = document.getElementById('docFrame');
+    const modalFrame = document.getElementById('docFrameFs');
+    // Click "Ver aquí" -> carga en visor
+    document.querySelectorAll('[data-doc-url]').forEach((btn)=>{
+      btn.addEventListener('click', (e)=>{
+        e.preventDefault();
+        const url = btn.getAttribute('data-doc-url');
+        if (frame) frame.src = url;
+      });
+    });
+
+    // Fullscreen: copiar src actual al modal en el momento de abrir
+    const modal = document.getElementById('docFullscreenModal');
+    if (modal && frame && modalFrame) {
+      modal.addEventListener('show.bs.modal', ()=>{
+        modalFrame.src = frame.src || 'about:blank';
+      });
+      modal.addEventListener('hidden.bs.modal', ()=>{ modalFrame.src = 'about:blank'; });
+    }
+  })();
+</script>
+{% endblock %}

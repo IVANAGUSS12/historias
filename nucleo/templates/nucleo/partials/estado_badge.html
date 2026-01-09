@@ -1,0 +1,15 @@
+{% if estado == "sin_auditar" %}
+  <span class="badge badge-state badge-sin">Sin auditar</span>
+{% elif estado == "auditada" %}
+  <span class="badge badge-state badge-aud">Auditada</span>
+{% elif estado == "retenida" %}
+  <span class="badge badge-state badge-ret">Retenida</span>
+{% elif estado == "corte_facturacion" %}
+  <span class="badge badge-state badge-corte">Corte fact.</span>
+{% elif estado == "observada" %}
+  <span class="badge badge-state badge-ret">Observada</span>
+{% elif estado == "pendiente_carga" %}
+  <span class="badge text-bg-light border">Pendiente</span>
+{% else %}
+  <span class="badge text-bg-light border">{{ estado }}</span>
+{% endif %}
